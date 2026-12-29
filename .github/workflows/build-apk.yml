@@ -11,7 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unpack Android project
-        run: unzip -o astra-2052-android-apk.zip -d project
+        run: |
+          mkdir -p project
+          python3 -c "import base64, io, zipfile; zipfile.ZipFile(io.BytesIO(base64.b64decode(open('project_bundle.txt').read().strip()))).extractall('project')"
+      - name: Generate holographic app icons
+        working-directory: project
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 gen_icons.py
       - uses: actions/setup-java@v4
         with:
           java-version: '17'
