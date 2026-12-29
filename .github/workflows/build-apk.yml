@@ -1,0 +1,37 @@
+name: Build Astra 2052 APK
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack Android project
+        run: unzip -o astra-2052-android-apk.zip -d project
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Generate signing keystore and build APK
+        working-directory: project
+        run: |
+          keytool -genkeypair -v -keystore app/astra2052-release.jks -alias astra2052 -keyalg RSA -keysize 2048 -validity 10000 -storepass astra2052pass -keypass astra2052pass -dname "CN=Astra 2052, O=Astra, C=IR"
+          gradle assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../Astra2052-v1.0.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Astra2052-v1.0-APK
+          path: Astra2052-v1.0.apk
+      - name: Publish Release with direct APK download
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete v1.0 --yes 2>/dev/null || true
+          gh release create v1.0 Astra2052-v1.0.apk --title "Astra 2052 v1.0" --notes "Astra 2052 Android APK"
